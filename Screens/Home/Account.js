@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 const database = firebase.database();
 const ref_all_account = database.ref().child("Accounts");
+const auth = firebase.auth();
 
 export default function Account(props) {
   const currentId = props.route.params.currentId;
@@ -45,8 +46,8 @@ export default function Account(props) {
     const {data}=supabase.storage.from("ProfilsImagesG2").getPublicUrl(currentId+"."+ext+"?t="+Date.now());
     return data.publicUrl;
   }
-  const pickImage = async () => {
 
+  const pickImage = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (!permissionResult.granted) {
@@ -71,9 +72,6 @@ export default function Account(props) {
       console.log(UserImage);
     }
   };
-
-
-
 
   const handleSave = async () => {
     if (!Nom.trim() || !Pseudo.trim()) {
@@ -116,7 +114,13 @@ export default function Account(props) {
         {
           text: "Logout",
           style: "destructive",
-          onPress: () => props.navigation.navigate("Auth")
+          onPress: () => {
+            auth.signOut().then(() => {
+              props.navigation.navigate("Auth");
+            }).catch(err => {
+              Alert.alert("Error", err.message);
+            });
+          }
         }
       ]
     );
@@ -131,13 +135,64 @@ export default function Account(props) {
         {
           text: "Delete",
           style: "destructive",
-          onPress: () => {
-            ref_account.remove()
-              .then(() => {
-                Alert.alert("Account deleted successfully");
-                props.navigation.navigate("Auth");
-              })
-              .catch(err => Alert.alert("Error", err.message));
+          onPress: async () => {
+            setIsLoading(true);
+            try {
+              // Delete user profile image from Supabase storage
+              try {
+                const files = await supabase.storage.from("ProfilsImagesG2").list();
+                const userImageFile = files.data?.find(f => f.name.startsWith(currentId));
+                if (userImageFile) {
+                  await supabase.storage.from("ProfilsImagesG2").remove([userImageFile.name]);
+                }
+              } catch (storageErr) {
+                console.log("Storage deletion error:", storageErr);
+              }
+
+              // Delete user data from Firebase Realtime Database
+              await ref_account.remove();
+
+              // Delete user authentication account
+              const currentUser = auth.currentUser;
+              if (currentUser) {
+                await currentUser.delete();
+              }
+
+              setIsLoading(false);
+              Alert.alert(
+                "Success",
+                "Your account has been deleted successfully",
+                [
+                  {
+                    text: "OK",
+                    onPress: () => props.navigation.navigate("Auth")
+                  }
+                ]
+              );
+            } catch (error) {
+              setIsLoading(false);
+              console.log("Delete error:", error);
+
+              // Handle specific Firebase auth errors
+              if (error.code === 'auth/requires-recent-login') {
+                Alert.alert(
+                  "Re-authentication Required",
+                  "Please log out and log back in, then try deleting your account again for security reasons.",
+                  [
+                    {
+                      text: "OK",
+                      onPress: () => {
+                        auth.signOut().then(() => {
+                          props.navigation.navigate("Auth");
+                        });
+                      }
+                    }
+                  ]
+                );
+              } else {
+                Alert.alert("Error", error.message || "Failed to delete account");
+              }
+            }
           }
         }
       ]
@@ -244,17 +299,21 @@ export default function Account(props) {
           <TouchableOpacity
             style={styles.logoutButton}
             onPress={handleLogout}
+            disabled={isLoading}
           >
             <Ionicons name="log-out-outline" size={22} color="#F4A261" />
             <Text style={styles.logoutButtonText}>Logout</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.deleteButton}
+            style={[styles.deleteButton, isLoading && styles.deleteButtonDisabled]}
             onPress={handleDelete}
+            disabled={isLoading}
           >
             <Ionicons name="trash-outline" size={22} color="#E63946" />
-            <Text style={styles.deleteButtonText}>Delete Account</Text>
+            <Text style={styles.deleteButtonText}>
+              {isLoading ? 'Deleting...' : 'Delete Account'}
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -414,6 +473,9 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     borderWidth: 2,
     borderColor: '#E63946',
+  },
+  deleteButtonDisabled: {
+    opacity: 0.6,
   },
   deleteButtonText: {
     color: '#E63946',

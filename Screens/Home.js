@@ -23,11 +23,11 @@ export default function Home(props) {
             iconName = focused ? 'person' : 'person-outline';
           }
 
-        
+
           return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#AEC16F', 
-        tabBarInactiveTintColor: 'gray',     
+        tabBarActiveTintColor: '#AEC16F',
+        tabBarInactiveTintColor: 'gray',
         tabBarStyle: {
           backgroundColor: '#fff',
           borderTopColor: '#eee',
@@ -36,11 +36,11 @@ export default function Home(props) {
         headerShown: false, // hide header bar
       })}
     >
-      <Tab.Screen 
+      <Tab.Screen
        initialParams={{currentId:currentId}}
        name="List" component={List}/>
-      <Tab.Screen name="Groups" component={Groups}/>
-      <Tab.Screen 
+      <Tab.Screen name="Groups" component={Groups} initialParams={{currentId:currentId}}/>
+      <Tab.Screen
       initialParams={{currentId:currentId}}
       name="Account" component={Account}/>
     </Tab.Navigator>

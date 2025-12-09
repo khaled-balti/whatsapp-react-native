@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -198,13 +198,8 @@ export default function Chat(props) {
               )}
             </View>
           </View>
-
-          <TouchableOpacity style={styles.headerActionButton}>
-            <Ionicons name="call" size={22} color="#AEC16F" />
-          </TouchableOpacity>
         </View>
 
-        {/* Messages */}
         <FlatList
           ref={flatListRef}
           style={styles.messagesContainer}
@@ -256,9 +251,6 @@ export default function Chat(props) {
         {/* Input Container */}
         <View style={styles.inputWrapper}>
           <View style={styles.inputContainer}>
-            <TouchableOpacity style={styles.attachButton}>
-              <Ionicons name="add-circle" size={28} color="#AEC16F" />
-            </TouchableOpacity>
 
             <TextInput
               placeholder="Type a message..."
